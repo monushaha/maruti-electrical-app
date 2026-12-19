@@ -1,0 +1,246 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Switch provider to "postgresql" and update DATABASE_URL in .env to use PostgreSQL in production
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String?   @unique
+  phone        String    @unique
+  passwordHash String    @map("password_hash")
+  role         String    @default("CUSTOMER") // ADMIN | STAFF | CUSTOMER
+  isActive     Boolean   @default(true) @map("is_active")
+  customerId   Int?      @unique @map("customer_id")
+  customer     Customer? @relation(fields: [customerId], references: [id])
+  invoices     Invoice[]
+  payments     Payment[]
+  auditLogs    AuditLog[]
+  otpCode      String?   @map("otp_code")
+  otpExpiresAt DateTime? @map("otp_expires_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("categories")
+}
+
+model Product {
+  id             Int                @id @default(autoincrement())
+  name           String
+  sku            String             @unique
+  categoryId     Int                @map("category_id")
+  category       Category           @relation(fields: [categoryId], references: [id])
+  brand          String             @default("Generic")
+  unit           String             @default("pcs") // pcs | meter | box | coil | set
+  purchasePrice  Float              @default(0) @map("purchase_price")
+  sellingPrice   Float              @map("selling_price")
+  gstRate        Float              @default(18) @map("gst_rate") // 0 | 5 | 12 | 18 | 28
+  hsnCode        String             @default("8536") @map("hsn_code")
+  stockQty       Float              @default(0) @map("stock_qty")
+  minStockAlert  Float              @default(5) @map("min_stock_alert")
+  totalSold      Float              @default(0) @map("total_sold")
+  warrantyMonths Int                @default(0) @map("warranty_months")
+  isActive       Boolean            @default(true) @map("is_active")
+  invoiceItems   InvoiceItem[]
+  stockMovements StockMovement[]
+  orderItems     OrderRequestItem[]
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@index([name])
+  @@map("products")
+}
+
+model Customer {
+  id            Int            @id @default(autoincrement())
+  name          String
+  phone         String         @unique
+  email         String?
+  address       String?
+  state         String         @default("Maharashtra")
+  gstin         String?
+  totalDue      Float          @default(0) @map("total_due")
+  user          User?
+  invoices      Invoice[]
+  payments      Payment[]
+  orderRequests OrderRequest[]
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  @@index([name])
+  @@map("customers")
+}
+
+model Invoice {
+  id             Int           @id @default(autoincrement())
+  invoiceNo      String        @unique @map("invoice_no")
+  customerId     Int           @map("customer_id")
+  customer       Customer      @relation(fields: [customerId], references: [id])
+  userId         Int?          @map("user_id")
+  user           User?         @relation(fields: [userId], references: [id])
+  date           DateTime      @default(now())
+  subtotal       Float         @default(0)
+  discountType   String        @default("flat") @map("discount_type") // flat | percent
+  discountValue  Float         @default(0) @map("discount_value")
+  discount       Float         @default(0)
+  taxableAmount  Float         @default(0) @map("taxable_amount")
+  cgst           Float         @default(0)
+  sgst           Float         @default(0)
+  igst           Float         @default(0)
+  isGstInclusive Boolean       @default(false) @map("is_gst_inclusive")
+  roundOff       Float         @default(0) @map("round_off")
+  grandTotal     Float         @default(0) @map("grand_total")
+  paymentMode    String        @default("CASH") @map("payment_mode") // CASH | UPI | CARD | CREDIT
+  paidAmount     Float         @default(0) @map("paid_amount")
+  dueAmount      Float         @default(0) @map("due_amount")
+  status         String        @default("PAID") // PAID | PARTIAL | DUE | CANCELLED
+  notes          String?
+  cancelReason   String?       @map("cancel_reason")
+  cancelledAt    DateTime?     @map("cancelled_at")
+  items          InvoiceItem[]
+  payments       Payment[]
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  @@index([date])
+  @@index([customerId])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id             Int      @id @default(autoincrement())
+  invoiceId      Int      @map("invoice_id")
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  productId      Int      @map("product_id")
+  product        Product  @relation(fields: [productId], references: [id])
+  productName    String   @map("product_name")
+  hsnCode        String   @default("") @map("hsn_code")
+  unit           String   @default("pcs")
+  qty            Float
+  rate           Float
+  purchasePrice  Float    @default(0) @map("purchase_price")
+  gstRate        Float    @default(18) @map("gst_rate")
+  taxableAmount  Float    @default(0) @map("taxable_amount")
+  cgst           Float    @default(0)
+  sgst           Float    @default(0)
+  igst           Float    @default(0)
+  lineTotal      Float    @map("line_total")
+  warrantyMonths Int      @default(0) @map("warranty_months")
+
+  @@index([invoiceId])
+  @@index([productId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id         Int      @id @default(autoincrement())
+  invoiceId  Int      @map("invoice_id")
+  invoice    Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  customerId Int      @map("customer_id")
+  customer   Customer @relation(fields: [customerId], references: [id])
+  userId     Int?     @map("user_id")
+  user       User?    @relation(fields: [userId], references: [id])
+  amount     Float
+  mode       String   @default("CASH") // CASH | UPI | CARD
+  notes      String?
+  date       DateTime @default(now())
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("payments")
+}
+
+model StockMovement {
+  id          Int      @id @default(autoincrement())
+  productId   Int      @map("product_id")
+  product     Product  @relation(fields: [productId], references: [id])
+  type        String // PURCHASE | SALE | ADJUSTMENT | RETURN
+  qty         Float
+  previousQty Float    @default(0) @map("previous_qty")
+  newQty      Float    @default(0) @map("new_qty")
+  referenceId String?  @map("reference_id")
+  notes       String?
+  userId      Int?     @map("user_id")
+  date        DateTime @default(now())
+
+  @@index([productId])
+  @@index([date])
+  @@map("stock_movements")
+}
+
+model OrderRequest {
+  id                 Int                @id @default(autoincrement())
+  requestNo          String             @unique @map("request_no")
+  customerId         Int                @map("customer_id")
+  customer           Customer           @relation(fields: [customerId], references: [id])
+  status             String             @default("PENDING") // PENDING | CONVERTED | REJECTED
+  address            String?
+  notes              String?
+  convertedInvoiceId Int?               @map("converted_invoice_id")
+  items              OrderRequestItem[]
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  @@map("order_requests")
+}
+
+model OrderRequestItem {
+  id             Int          @id @default(autoincrement())
+  orderRequestId Int          @map("order_request_id")
+  orderRequest   OrderRequest @relation(fields: [orderRequestId], references: [id], onDelete: Cascade)
+  productId      Int          @map("product_id")
+  product        Product      @relation(fields: [productId], references: [id])
+  qty            Float
+  rate           Float
+
+  @@map("order_request_items")
+}
+
+model Setting {
+  id                Int      @id @default(1)
+  shopName          String   @default("Maruti Electrical and Repair Center") @map("shop_name")
+  tagline           String   @default("Electrical Appliances, Wiring, Switchgear & Gas Repairs")
+  phone             String   @default("086386 22914")
+  email             String   @default("marutielectrical.panvel@gmail.com")
+  address           String   @default("Shop no. 9, At. Ghot, Near KDP Office, Taloja, Panvel, Maharashtra 410208")
+  state             String   @default("Maharashtra")
+  gstin             String   @default("27AABCM1234F1Z5")
+  logoUrl           String?  @map("logo_url")
+  upiId             String   @default("8638622914@okbizaxis") @map("upi_id")
+  invoicePrefix     String   @default("INV") @map("invoice_prefix")
+  defaultGst        Float    @default(18) @map("default_gst")
+  lowStockThreshold Float    @default(5) @map("low_stock_threshold")
+  terms             String   @default("1. Goods once sold will not be taken back without original invoice.\n2. Manufacturer warranty applies as per brand policy.\n3. Subject to Panvel jurisdiction.\n4. E. & O.E.")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  details   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("audit_logs")
+}
