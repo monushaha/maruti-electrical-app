@@ -4,7 +4,7 @@ generator client {
 
 // Switch provider to "postgresql" and update DATABASE_URL in .env to use PostgreSQL in production
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
