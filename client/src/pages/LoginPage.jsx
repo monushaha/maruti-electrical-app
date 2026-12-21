@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Zap, ShieldCheck, Smartphone, Mail, ArrowRight } from 'lucide-react';
+import { Zap, Smartphone, Mail, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import api, { getErrorMessage } from '../utils/api';
@@ -90,12 +90,6 @@ export default function LoginPage() {
     }
   };
 
-  const fillDemo = (id, pw) => {
-    setMode('password');
-    setIdentifier(id);
-    setPassword(pw);
-  };
-
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950 p-4">
       <div className="w-full max-w-md space-y-5">
@@ -143,7 +137,7 @@ export default function LoginPage() {
                     className="input-field pl-9"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="admin@marutielectrical.in or 8638622914"
+                    placeholder="Email or 10-digit phone"
                     required
                   />
                 </div>
@@ -243,23 +237,6 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* Quick Demo Accounts */}
-          <div className="mt-5 border-t border-slate-100 pt-4">
-            <p className="mb-2 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              <ShieldCheck className="h-3.5 w-3.5" /> Quick Demo Logins
-            </p>
-            <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-              <button type="button" onClick={() => fillDemo('admin@marutielectrical.in', 'Admin@123')} className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 font-semibold text-amber-800 hover:bg-amber-100">
-                Admin
-              </button>
-              <button type="button" onClick={() => fillDemo('staff@marutielectrical.in', 'Staff@123')} className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1.5 font-semibold text-blue-800 hover:bg-blue-100">
-                Staff
-              </button>
-              <button type="button" onClick={() => fillDemo('9820123456', 'Customer@123')} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-100">
-                Customer
-              </button>
-            </div>
-          </div>
         </div>
 
         <div className="text-center">

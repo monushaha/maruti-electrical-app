@@ -120,7 +120,7 @@ router.post('/register', async (req, res, next) => {
   }
 });
 
-// POST /api/auth/request-otp — Customer phone + OTP login (demo mode prints OTP & returns demoOtp)
+// POST /api/auth/request-otp — Customer phone + OTP login (OTP returned only in demo mode)
 router.post('/request-otp', async (req, res, next) => {
   try {
     const phone = phoneSchema.parse(String(req.body.phone || ''));
@@ -161,8 +161,8 @@ router.post('/request-otp', async (req, res, next) => {
       });
     }
 
-    const demoMode = process.env.OTP_DEMO_MODE !== 'false';
-    console.log(`[OTP] Phone: ${phone} | Code: ${otp}`);
+    const demoMode = process.env.OTP_DEMO_MODE === 'true';
+    if (demoMode) console.log(`[OTP] Phone: ${phone} | Code: ${otp}`);
     res.json({
       message: 'OTP sent successfully',
       ...(demoMode ? { demoOtp: otp, note: 'Demo mode: OTP returned for testing (integrate SMS provider in production)' } : {}),
